@@ -585,7 +585,7 @@ function formatOfferDate(dateStr) {
   const weekday = date.toLocaleDateString(undefined, { weekday: "short" });
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-  return `${weekday} ${month}.${day}.`;
+  return `${weekday}, ${day}.${month}.`;
 }
 
 function addDays(date, days) {
@@ -615,14 +615,13 @@ function getOfferAvailabilityStatus(rangeText, referenceDate = new Date()) {
   const nextMonday = addDays(thisMonday, 7);
   const nextSunday = addDays(thisSunday, 7);
 
-  if (isSunday) {
-    if (startDate <= nextMonday && endDate >= nextMonday) return "available";
-    if (startDate > nextMonday && startDate <= nextSunday) return "laterStart";
-    return "unavailable";
+  if (startDate <= today && endDate >= today) return "available";
+  if (isSunday && startDate <= nextMonday && endDate >= nextMonday) return "available";
+  const currentWeekStart = isSunday ? nextMonday : today;
+  const currentWeekEnd = isSunday ? nextSunday : thisSunday;
+  if (startDate > currentWeekStart && startDate <= currentWeekEnd && endDate >= startDate) {
+    return "laterStart";
   }
-
-  if (startDate <= thisSunday && endDate >= today) return "available";
-  if (startDate > nextMonday && startDate <= nextSunday) return "laterStart";
   return "unavailable";
 }
 
