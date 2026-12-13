@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Angebote</title>
+  <style>
+    :root {
+      --bg-page: #111213;
+      --bg-card: #1c1d1e;
+      --bg-offer: #232d30;
+      --bg-control: #222527;
+      --bg-search: #1a282e;
+      --bg-pill-inactive: #1f272a;
+      --border-subtle: #2c2e30;
+      --border-offer: #313f44;
+      --border-control: #34383b;
+      --border-search: #274a58;
+      --accent-blue: #009ac7;
+      --accent-cyan: #1fb6ff;
+      --accent-green: #2ee66b;
+      --text-primary: #eceff1;
+      --text-secondary: #9aa0a6;
+      --text-muted: #8a9096;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 24px 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 660px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Header */
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      gap: 16px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .app-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4db3e0 0%, #8e98b8 48%, #d97a7a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .app-icon svg {
+      width: 22px;
+      height: 22px;
+      fill: #ffffff;
+    }
+
+    .header-titles h1 {
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .header-titles p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .view-toggle {
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-control);
+      border: 1px solid var(--border-control);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .view-btn {
+      width: 30px;
+      height: 26px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: #8e9398;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .view-btn.active {
+      background-color: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    .view-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    .search-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background-color: var(--bg-search);
+      border: 1px solid var(--border-search);
+      color: var(--accent-cyan);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .search-btn:hover {
+      background-color: #20333b;
+      border-color: #336275;
+    }
+
+    .search-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    .search-btn.spinning svg {
+      animation: spin 0.6s linear;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .filter-pill {
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border-offer);
+      background-color: var(--bg-pill-inactive);
+      color: #aeb6bb;
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill.active {
+      background-color: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Offers Container */
+    .offers-section {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .offers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .offers-list.grid-view {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    }
+
+    .offer-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background-color: var(--bg-offer);
+      border: 1px solid var(--border-offer);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+
+    .offer-info {
+      min-width: 0;
+    }
+
+    .offer-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .offer-brand {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+    }
+
+    .offer-badge {
+      background-color: #41494d;
+      color: #d6dbde;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .offer-desc {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #eef1f3;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .offer-store {
+      font-size: 12px;
+      color: #90999e;
+    }
+
+    .offer-pricing {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .offer-price {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent-green);
+      line-height: 1.2;
+      margin-bottom: 3px;
+    }
+
+    .offer-dates-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #8e979c;
+    }
+
+    .status-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .status-icon svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    /* Footer */
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 520px) {
+      .card-header {
+        flex-wrap: wrap;
+      }
+      .offer-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .offer-pricing {
+        text-align: left;
+      }
+      .offer-dates-row {
+        justify-content: flex-start;
+      }
+      .offer-desc {
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- Header -->
+    <div class="card-header">
+      <div class="header-left">
+        <div class="app-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z" />
+          </svg>
+        </div>
+        <div class="header-titles">
+          <h1>Angebote</h1>
+          <p id="subtitle-count">1 Angebote gefunden</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="view-toggle" role="group" aria-label="Ansicht wechseln">
+          <button type="button" class="view-btn" id="btn-grid" title="Rasteransicht">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 11h8V3H3v8zm0 10h8v-8H3v8zm10 0h8v-8h-8v8zm0-18v8h8V3h-8z" />
+            </svg>
+          </button>
+          <button type="button" class="view-btn active" id="btn-list" title="Listenansicht">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z" />
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" class="search-btn" id="btn-search">
+          <svg viewBox="0 0 24 24">
+            <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+          </svg>
+          <span>Suchen</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <button type="button" class="filter-pill active" data-filter="all">Alle</button>
+      <button type="button" class="filter-pill" data-filter="Netto Marken-Discount">Netto Marken-Discount</button>
+    </div>
+
+    <!-- Offers List -->
+    <div class="offers-section">
+      <div class="offers-list" id="offers-list">
+        <div class="offer-item" data-store="Netto Marken-Discount">
+          <div class="offer-info">
+            <div class="offer-brand-row">
+              <span class="offer-brand">DALLMAYR PRODOMO</span>
+              <span class="offer-badge">0</span>
+            </div>
+            <div class="offer-desc">HINWEIS: MIT NETTO PLUS APP 5.49 € Kaffee gemahlen ...</div>
+            <div class="offer-store">Netto Marken-Discount</div>
+          </div>
+
+          <div class="offer-pricing">
+            <div class="offer-price">5,99 €</div>
+            <div class="offer-dates-row">
+              <span class="offer-dates">16.12.2026–19.12.2026</span>
+              <span class="status-icon" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="card-footer">
+      <span id="timestamp">Stand: 2026-12-13 18:02</span>
+      <span id="footer-count">1 Angebote</span>
+    </div>
+  </div>
+
+  <script>
+    // Conditional Date Range Status Icons
+    const STATUS_ICONS = {
+      available: {
+        title: 'Diese Woche verfügbar',
+        svg: `
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10.5" fill="#22c55e" />
+            <path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        `
+      },
+      laterStart: {
+        title: 'Nächste Woche verfügbar (startet nach Montag)',
+        svg: `
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10.5" fill="#eab308" />
+            <rect x="10.9" y="6.5" width="2.2" height="7" rx="1.1" fill="#ffffff" />
+            <circle cx="12" cy="16.4" r="1.3" fill="#ffffff" />
+          </svg>
+        `
+      },
+      unavailable: {
+        title: 'Aktuell nicht verfügbar',
+        svg: `
+          <svg viewBox="0 0 24 24">
+            <path d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12z" fill="#ef4444" />
+            <rect x="10.9" y="6.8" width="2.2" height="6.6" rx="1.1" fill="#ffffff" />
+            <circle cx="12" cy="16.2" r="1.25" fill="#ffffff" />
+          </svg>
+        `
+      }
+    };
+
+    function parseGermanDate(dateStr) {
+      const [day, month, year] = dateStr.trim().split('.').map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function addDays(date, days) {
+      const result = new Date(date);
+      result.setDate(result.getDate() + days);
+      return result;
+    }
+
+    function getOfferAvailabilityStatus(rangeText, referenceDate = new Date()) {
+      const parts = rangeText.split(/[–-]/);
+      if (parts.length !== 2) return 'unavailable';
+
+      const startDate = parseGermanDate(parts[0]);
+      const endDate = parseGermanDate(parts[1]);
+
+      const today = new Date(
+        referenceDate.getFullYear(),
+        referenceDate.getMonth(),
+        referenceDate.getDate()
+      );
+
+      // Expired offer
+      if (endDate < today) return 'unavailable';
+
+      const isSunday = today.getDay() === 0;
+      const daysSinceMonday = (today.getDay() + 6) % 7; // Mon = 0 ... Sun = 6
+      const thisMonday = addDays(today, -daysSinceMonday);
+      const thisSunday = addDays(thisMonday, 6);
+      const nextMonday = addDays(thisMonday, 7);
+      const nextSunday = addDays(thisSunday, 7);
+
+      if (isSunday) {
+        // On Sunday, active week shifts to next week (Mon–Sun)
+        if (startDate <= nextMonday && endDate >= nextMonday) {
+          return 'available';
+        }
+        if (startDate > nextMonday && startDate <= nextSunday) {
+          return 'laterStart';
+        }
+        return 'unavailable';
+      }
+
+      // Monday through Saturday
+      if (startDate <= thisSunday && endDate >= today) {
+        return 'available';
+      }
+      if (startDate > nextMonday && startDate <= nextSunday) {
+        return 'laterStart';
+      }
+      return 'unavailable';
+    }
+
+    function renderOfferDateIcons(referenceDate = new Date()) {
+      document.querySelectorAll('.offer-dates-row').forEach((row) => {
+        const dateEl = row.querySelector('.offer-dates');
+        const iconEl = row.querySelector('.status-icon');
+        if (!dateEl || !iconEl) return;
+
+        const status = getOfferAvailabilityStatus(dateEl.textContent, referenceDate);
+        const config = STATUS_ICONS[status];
+        iconEl.innerHTML = config.svg;
+        iconEl.title = config.title;
+      });
+    }
+
+    // Initialize conditional date range icons
+    renderOfferDateIcons();
+
+    // Filter pills interactivity
+    const filterPills = document.querySelectorAll('.filter-pill');
+    const offerItems = document.querySelectorAll('.offer-item');
+
+    filterPills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        filterPills.forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+
+        const selected = pill.dataset.filter;
+        let visibleCount = 0;
+
+        offerItems.forEach((item) => {
+          const matches = selected === 'all' || item.dataset.store === selected;
+          item.style.display = matches ? 'flex' : 'none';
+          if (matches) visibleCount++;
+        });
+
+        document.getElementById('subtitle-count').textContent = `${visibleCount} Angebote gefunden`;
+        document.getElementById('footer-count').textContent = `${visibleCount} Angebote`;
+      });
+    });
+
+    // Grid / List toggle
+    const btnGrid = document.getElementById('btn-grid');
+    const btnList = document.getElementById('btn-list');
+    const offersList = document.getElementById('offers-list');
+
+    btnGrid.addEventListener('click', () => {
+      btnGrid.classList.add('active');
+      btnList.classList.remove('active');
+      offersList.classList.add('grid-view');
+    });
+
+    btnList.addEventListener('click', () => {
+      btnList.classList.add('active');
+      btnGrid.classList.remove('active');
+      offersList.classList.remove('grid-view');
+    });
+
+    // Refresh button feedback
+    const btnSearch = document.getElementById('btn-search');
+    btnSearch.addEventListener('click', () => {
+      btnSearch.classList.remove('spinning');
+      void btnSearch.offsetWidth;
+      btnSearch.classList.add('spinning');
+      renderOfferDateIcons();
+    });
+  </script>
+</body>
+</html>

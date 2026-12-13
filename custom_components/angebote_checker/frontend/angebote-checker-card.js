@@ -380,7 +380,23 @@ const CARD_STYLES = `
     text-align: right;
     line-height: 1.4;
   }
-  .offer-period span { display: block; }
+  .offer-period > .offer-date-text { display: block; }
+  .offer-date-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .offer-status-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .offer-status-icon svg { width: 16px; height: 16px; display: block; }
 
   /* ── List view ── */
   .offers-list { display: flex; flex-direction: column; gap: 7px; }
@@ -541,6 +557,87 @@ function buildScoreBadge(offer) {
   if (score === null || score === undefined) return null;
   const cls = score >= 70 ? "score-high" : score >= 25 ? "score-medium" : "score-low";
   return el("span", { class: `score-badge ${cls}` }, `${score}`);
+}
+
+const OFFER_STATUS_ICONS = {
+  available: {
+    title: "Diese Woche verfügbar",
+    svg: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#22c55e" /><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>`,
+  },
+  laterStart: {
+    title: "Nächste Woche verfügbar (startet nach Montag)",
+    svg: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#eab308" /><rect x="10.9" y="6.5" width="2.2" height="7" rx="1.1" fill="#ffffff" /><circle cx="12" cy="16.4" r="1.3" fill="#ffffff" /></svg>`,
+  },
+  unavailable: {
+    title: "Aktuell nicht verfügbar",
+    svg: `<svg viewBox="0 0 24 24"><path d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12z" fill="#ef4444" /><rect x="10.9" y="6.8" width="2.2" height="6.6" rx="1.1" fill="#ffffff" /><circle cx="12" cy="16.2" r="1.25" fill="#ffffff" /></svg>`,
+  },
+};
+
+function parseGermanDate(dateStr) {
+  const [day, month, year] = dateStr.trim().split(".").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function formatOfferDate(dateStr) {
+  const date = parseGermanDate(String(dateStr ?? ""));
+  if (Number.isNaN(date.getTime())) return dateStr ?? "";
+  const weekday = date.toLocaleDateString(undefined, { weekday: "short" });
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${weekday} ${month}.${day}.`;
+}
+
+function addDays(date, days) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+function getOfferAvailabilityStatus(rangeText, referenceDate = new Date()) {
+  const parts = rangeText.split(/[–-]/);
+  if (parts.length !== 2) return "unavailable";
+
+  const startDate = parseGermanDate(parts[0]);
+  const endDate = parseGermanDate(parts[1]);
+  const today = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
+
+  if (endDate < today) return "unavailable";
+
+  const isSunday = today.getDay() === 0;
+  const daysSinceMonday = (today.getDay() + 6) % 7;
+  const thisMonday = addDays(today, -daysSinceMonday);
+  const thisSunday = addDays(thisMonday, 6);
+  const nextMonday = addDays(thisMonday, 7);
+  const nextSunday = addDays(thisSunday, 7);
+
+  if (isSunday) {
+    if (startDate <= nextMonday && endDate >= nextMonday) return "available";
+    if (startDate > nextMonday && startDate <= nextSunday) return "laterStart";
+    return "unavailable";
+  }
+
+  if (startDate <= thisSunday && endDate >= today) return "available";
+  if (startDate > nextMonday && startDate <= nextSunday) return "laterStart";
+  return "unavailable";
+}
+
+function buildOfferDateRange(offer, className) {
+  const rangeText = `${offer.valid_from ?? ""}–${offer.valid_to ?? ""}`;
+  const status = getOfferAvailabilityStatus(rangeText);
+  const config = OFFER_STATUS_ICONS[status];
+  const period = el("div", { class: `${className} offer-date-row` });
+  const displayRange = `${formatOfferDate(offer.valid_from)}–${formatOfferDate(offer.valid_to)}`;
+  const date = el("span", { class: "offer-date-text" }, displayRange);
+  const icon = el("span", { class: "offer-status-icon", "aria-hidden": "true" });
+  icon.innerHTML = config.svg;
+  icon.title = config.title;
+  period.append(date, icon);
+  return period;
 }
 
 /* ─── Main card element ─────────────────────────────────────────────────── */
@@ -838,8 +935,7 @@ class AngeboteCheckerCard extends HTMLElement {
     const desc     = el("div", { class: "offer-desc" }, offer.description ?? "");
     const footer   = el("div", { class: "offer-footer" });
     const price    = el("div", { class: "offer-price" }, offer.price ?? "—");
-    const period   = el("div", { class: "offer-period" });
-    period.innerHTML = `<span>${offer.valid_from ?? ""}</span><span>bis ${offer.valid_to ?? ""}</span>`;
+    const period   = buildOfferDateRange(offer, "offer-period");
     footer.append(price, period);
     body.append(itemNameEl, desc, footer);
 
@@ -861,8 +957,7 @@ class AngeboteCheckerCard extends HTMLElement {
       el("div", { class: "offer-row-retailer" }, offer.retailer ?? ""),
     );
     const right = el("div", { class: "offer-row-right" });
-    const period = el("div", { class: "offer-row-period" });
-    period.innerHTML = `${offer.valid_from ?? ""}–${offer.valid_to ?? ""}`;
+    const period = buildOfferDateRange(offer, "offer-row-period");
     right.append(
       el("div", { class: "offer-row-price" }, offer.price ?? "—"),
       period,
@@ -909,7 +1004,7 @@ class AngeboteCheckerCard extends HTMLElement {
 
     const sub = document.createElement("div");
     sub.className = "lightbox-sub";
-    sub.textContent = `${offer.retailer}  ·  ${offer.price}  ·  ${offer.valid_from || ""}${offer.valid_to ? " – " + offer.valid_to : ""}`;
+    sub.textContent = `${offer.retailer}  ·  ${offer.price}  ·  ${formatOfferDate(offer.valid_from)}${offer.valid_to ? " – " + formatOfferDate(offer.valid_to) : ""}`;
 
     // Action buttons
     const actions = document.createElement("div");
